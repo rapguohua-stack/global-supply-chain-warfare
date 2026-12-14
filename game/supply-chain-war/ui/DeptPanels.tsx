@@ -159,6 +159,79 @@ function FinanceBarChart({
   );
 }
 
+function DirectorCardRow({
+  avatar,
+  name,
+  role,
+  advice,
+  safeLabel,
+  safeDesc,
+  onSafe,
+  safeDisabled,
+  aggrLabel,
+  aggrDesc,
+  onAggr,
+  aggrDisabled,
+  customLabel = '自定义微调参数',
+}: {
+  avatar: string;
+  name: string;
+  role: string;
+  advice: string;
+  safeLabel: string;
+  safeDesc: string;
+  onSafe: () => void;
+  safeDisabled?: boolean;
+  aggrLabel: string;
+  aggrDesc: string;
+  onAggr: () => void;
+  aggrDisabled?: boolean;
+  customLabel?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-cyan-400/30 border-t-2 border-t-amber-400/70 bg-[#0E1726]/95 p-4 space-y-3">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-gradient-to-br from-amber-500/25 to-cyan-500/20 text-base font-extrabold text-amber-300">
+          {avatar}
+        </div>
+        <div>
+          <div className="text-xs font-bold text-cyan-300">{role} · {name}</div>
+          <div className="text-sm font-medium text-white">“{advice}”</div>
+        </div>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <button
+          type="button"
+          disabled={safeDisabled}
+          onClick={onSafe}
+          className="rounded-xl border border-emerald-400/40 bg-emerald-950/35 p-3 text-left transition hover:bg-emerald-950/60 disabled:opacity-40"
+        >
+          <div className="text-xs font-extrabold text-emerald-300">★ 省心推荐方案</div>
+          <div className="mt-0.5 text-sm font-bold text-white">{safeLabel}</div>
+          <div className="mt-1 text-[11px] text-slate-300">{safeDesc}</div>
+        </button>
+
+        <button
+          type="button"
+          disabled={aggrDisabled}
+          onClick={onAggr}
+          className="rounded-xl border border-amber-400/40 bg-amber-950/30 p-3 text-left transition hover:bg-amber-950/55 disabled:opacity-40"
+        >
+          <div className="text-xs font-extrabold text-amber-300">⚡ 激进博弈方案</div>
+          <div className="mt-0.5 text-sm font-bold text-white">{aggrLabel}</div>
+          <div className="mt-1 text-[11px] text-slate-300">{aggrDesc}</div>
+        </button>
+
+        <div className="flex flex-col justify-center rounded-xl border border-slate-700 bg-[#08101C] p-3">
+          <div className="text-xs font-bold text-cyan-300">⚙ 自定义微调</div>
+          <div className="mt-0.5 text-xs text-slate-400">{customLabel}（下方表单可精细调节）</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DeptPanels({
   dept,
   bundle,
@@ -297,6 +370,49 @@ export default function DeptPanels({
         )}
 
         <div className="space-y-2.5">
+          <div className="font-bold text-cyan-300">主营 SKU 利润率与库存状态卡</div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {bundle.products.map((p) => {
+              const marginPct = Math.max(0, Math.min(95, Math.round(((p.marketPrice - p.baseCost) / Math.max(1, p.marketPrice)) * 100)));
+              const cnQty = bundle.inventory.filter((i) => i.productId === p.id && i.warehouseId === 'wh_cn' && i.form === 'finished_goods').reduce((a, i) => a + i.qty, 0);
+              const osQty = bundle.inventory.filter((i) => i.productId === p.id && i.warehouseId !== 'wh_cn' && i.form === 'finished_goods').reduce((a, i) => a + i.qty, 0);
+              const isSelected = p.id === curProd?.id;
+              return (
+                <div key={p.id} className={`rounded-xl border p-4 space-y-2.5 ${isSelected ? 'border-cyan-400/60 bg-cyan-950/20' : 'border-slate-800 bg-[#0E1726]/90'}`}>
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-300">
+                        <Factory className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-white">{p.name}</div>
+                        <div className="text-xs text-slate-400">{p.category} · 认证 {p.requiredCerts.join('/')}</div>
+                      </div>
+                    </div>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${osQty > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}`}>
+                      {osQty > 0 ? '● 海外在售' : '○ 海外待补货'}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-slate-400">预估毛利率</span>
+                      <span className="font-mono font-bold text-emerald-400">{marginPct}% (成本 ¥{p.baseCost} → 售价 ¥{p.marketPrice})</span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#070D14]">
+                      <div className="h-full bg-emerald-400" style={{ width: `${marginPct}%` }} />
+                    </div>
+                  </div>
+                  <div className="flex justify-between font-mono text-xs text-slate-300">
+                    <span>华南仓：{cnQty} 件</span>
+                    <span>海外仓：{osQty} 件</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
           <div className="font-bold text-amber-300">36 个月 · 六大董事会战略目标</div>
           <div className="grid gap-3 sm:grid-cols-2">
             {bundle.company.objectives.map((o) => {
@@ -410,8 +526,71 @@ export default function DeptPanels({
       onCommit(next);
     };
 
+    const quickOrder = (qty: number, tryNet30: boolean) => {
+      if (!bundle.company.boardSurveyDone) {
+        setNegMsg('请先完成【首月商业调查与目标】再下采购单！');
+        return;
+      }
+      const nextSup = tryNet30 ? { ...sup, paymentTerms: 'net_30' as const } : sup;
+      const total = qty * nextSup.unitPrice;
+      const ratio = nextSup.paymentTerms === 'prepay_100' ? 1 : nextSup.paymentTerms === 'prepay_50' ? 0.5 : nextSup.paymentTerms === 'prepay_30' ? 0.3 : 0;
+      const paid = Math.round(total * ratio);
+      let next = paid > 0
+        ? recordFinancialTx(bundle, {
+            type: 'procurement_prepay',
+            source: '企业银行账户',
+            destination: nextSup.name,
+            amount: -paid,
+            isCash: true,
+            note: `总监一键采购 PO (${curProd.name} × ${qty})`,
+          })
+        : bundle;
+      const poId = `PO-${day}-${next.purchaseOrders.length + 1}`;
+      next = {
+        ...next,
+        suppliers: next.suppliers.map((s) => (s.id === nextSup.id ? nextSup : s)),
+        purchaseOrders: [
+          {
+            id: poId,
+            saveId: next.save.id,
+            supplierId: nextSup.id,
+            supplierName: nextSup.name,
+            productId: curProd.id,
+            productName: curProd.name,
+            itemType: 'finished',
+            qty,
+            unitPrice: nextSup.unitPrice,
+            totalAmount: total,
+            paidAmount: paid,
+            unpaidAmount: total - paid,
+            paymentTerms: nextSup.paymentTerms,
+            orderDay: day,
+            dueDay: day + nextSup.leadTimeDays,
+            status: 'ordered',
+          },
+          ...next.purchaseOrders,
+        ],
+      };
+      next = logAction(next, '采购中心', `总监一键下单 ${poId}`, `${curProd.name} × ${qty} · 首付 ¥${fmt(paid)}`);
+      playWarSound('stamp');
+      setNegMsg(`已一键执行：${poId}（${qty}件，第 ${day + nextSup.leadTimeDays} 天入库）。`);
+      onCommit(next);
+    };
+
     return (
       <div className="space-y-4 text-sm">
+        <DirectorCardRow
+          avatar="王"
+          name="采购总监 · 老王"
+          role="采购中心"
+          advice={`当前 ${sup.name} 单价 ¥${sup.unitPrice}/件，建议先锁 500 件短单试水，或直接谈 Net 30 锁 1,000 件。`}
+          safeLabel="一键下 500 件成品短单"
+          safeDesc={`按当前账期锁货，预计第 ${day + sup.leadTimeDays} 天交付`}
+          onSafe={() => quickOrder(500, false)}
+          aggrLabel="谈 Net 30 + 下 1,000 件"
+          aggrDesc="零预付款压资金，1,000 件大单冲量"
+          onAggr={() => quickOrder(1000, true)}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           {bundle.suppliers.map((s) => (
             <div
@@ -599,8 +778,67 @@ export default function DeptPanels({
       onCommit(next);
     };
 
+    const buyMissingBom = () => {
+      if (!bundle.company.boardSurveyDone) return;
+      const missing = bomStatus.filter((b) => !b.ok);
+      if (missing.length === 0) return;
+      const sup = bundle.suppliers[0];
+      const unitP = Math.max(2, Math.round(sup.unitPrice * 0.25));
+      let next = bundle;
+      const newPos = [...bundle.purchaseOrders];
+      for (const m of missing) {
+        const buyQty = m.need - m.have;
+        const total = buyQty * unitP;
+        next = recordFinancialTx(next, {
+          type: 'procurement_prepay',
+          source: '企业银行账户',
+          destination: sup.name,
+          amount: -total,
+          isCash: true,
+          note: `一键补齐 BOM 原料：${m.materialName} × ${buyQty}`,
+        });
+        newPos.unshift({
+          id: `PO-${day}-${newPos.length + 1}`,
+          saveId: next.save.id,
+          supplierId: sup.id,
+          supplierName: sup.name,
+          productId: curProd.id,
+          productName: curProd.name,
+          itemType: 'raw_material',
+          materialName: m.materialName,
+          qty: buyQty,
+          unitPrice: unitP,
+          totalAmount: total,
+          paidAmount: total,
+          unpaidAmount: 0,
+          paymentTerms: 'prepay_100',
+          orderDay: day,
+          dueDay: day + sup.leadTimeDays,
+          status: 'ordered',
+        });
+      }
+      next = { ...next, purchaseOrders: newPos };
+      next = logAction(next, '生产与MRP', '一键采购齐套 BOM 缺料', `已补齐 ${missing.length} 项原材料订单`);
+      playWarSound('stamp');
+      onCommit(next);
+    };
+
     return (
       <div className="space-y-4 text-sm">
+        <DirectorCardRow
+          avatar="陈"
+          name="生产总监 · 陈工"
+          role="生产与 MRP"
+          advice={allBomOk ? `当前 BOM 原料已齐套，可随时开产 ${prodQty} 件！` : `当前缺少 ${bomStatus.filter((b) => !b.ok).length} 项 BOM 原料，可直接点右侧一键下单补齐。`}
+          safeLabel="一键下单补齐缺料 BOM"
+          safeDesc="自动按缺口数量采购全套原材料"
+          safeDisabled={allBomOk || !bundle.company.boardSurveyDone}
+          onSafe={buyMissingBom}
+          aggrLabel={`立即开工生产 ${prodQty} 件`}
+          aggrDesc="扣减 BOM 原料，5 天后进入 AQL 质检"
+          aggrDisabled={!allBomOk}
+          onAggr={startProduction}
+        />
         <div className="rounded-xl border border-slate-800 border-t-2 border-t-cyan-400/50 bg-[#0E1726]/90 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 font-bold text-cyan-300">
@@ -808,8 +1046,69 @@ export default function DeptPanels({
       onCommit(next);
     };
 
+    const quickShip = (mode: ShippingMode) => {
+      if (!cnStock || cnStock.qty < 100) return;
+      const qty = Math.min(500, cnStock.qty);
+      const fee = Math.round(qty * quoteRates[mode].unitFee * bundle.market.oceanFreightIndex);
+      let next = recordFinancialTx(bundle, {
+        type: 'freight_cost',
+        source: '企业银行账户',
+        destination: '国际货代与船司',
+        amount: -fee,
+        isCash: true,
+        note: `总监一键订舱 (${quoteRates[mode].label} × ${qty})`,
+      });
+      next = {
+        ...next,
+        inventory: next.inventory.map((i) => (i.id === cnStock.id ? { ...i, qty: i.qty - qty } : i)),
+        shipments: [
+          {
+            id: `SH-${day}-${next.shipments.length + 1}`,
+            saveId: next.save.id,
+            productId: cnStock.productId,
+            productName: cnStock.name,
+            qty,
+            unitCost: cnStock.unitCost,
+            mode,
+            originPortId: 'port_yt',
+            destPortId: 'port_la',
+            currentNode: 0,
+            nodeDaysLeft: 1,
+            stamps: [{ nodeIndex: 0, name: LOGISTICS_NODE_NAMES[0], enteredDay: day }],
+            freightCost: fee,
+            exportTaxRebatePending: Math.round(qty * cnStock.unitCost * 0.13),
+            isfFiled: true,
+            isfFineApplied: false,
+            customsHoldDays: 0,
+            freeTimeDaysLeft: 4,
+            demurrageFee: 0,
+            dutyRate: next.market.tariffUsPct / 100,
+            status: 'active',
+          },
+          ...next.shipments,
+        ],
+      };
+      next = logAction(next, '国际物流', `总监一键订舱 ${mode}`, `${cnStock.name} × ${qty} · 运费 ¥${fmt(fee)}`);
+      playWarSound('horn');
+      onCommit(next);
+    };
+
     return (
       <div className="space-y-4 text-sm">
+        <DirectorCardRow
+          avatar="林"
+          name="物流总监 · 林姐"
+          role="9节点国际物流"
+          advice={`华南仓现存成品 ${cnStock?.qty ?? 0} 件；已默认帮您勾选 13% 出口退税与美线 ISF 申报防罚款。`}
+          safeLabel="海运 20GP 整柜直发"
+          safeDesc="运费最省，自动含 13% 退税 + ISF 申报"
+          safeDisabled={!cnStock || cnStock.qty < 100}
+          onSafe={() => quickShip('FCL_20GP')}
+          aggrLabel="国际空运专线极速补货"
+          aggrDesc="高运费抢时效，紧急防海外仓断货"
+          aggrDisabled={!cnStock || cnStock.qty < 100}
+          onAggr={() => quickShip('AIR')}
+        />
         <div className="rounded-xl border border-slate-800 border-t-2 border-t-cyan-400/50 bg-[#0E1726]/90 p-4 space-y-3">
           <div className="flex items-center justify-between font-bold text-cyan-300">
             <span className="flex items-center gap-2"><Ship className="h-4 w-4" /> 发起 9 节点国际订舱</span>

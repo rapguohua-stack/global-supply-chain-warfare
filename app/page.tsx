@@ -86,6 +86,25 @@ export default function SupplyChainWarPage() {
     });
   }, []);
 
+  const stepWeek = useCallback(async () => {
+    if (!bundle || bundle.company.bankrupt) return;
+    setSpeed(0);
+    let current = bundle;
+    for (let i = 0; i < 7; i++) {
+      if (current.company.bankrupt) break;
+      const res = await advanceOneDay(current);
+      current = res.bundle;
+      if (res.pausedForEvent) {
+        playWarSound('alert');
+        break;
+      }
+    }
+    setBundle(current);
+    if (!current.company.bankrupt && current.worldEvents.every((e) => e.resolved)) {
+      playWarSound('coin');
+    }
+  }, [bundle]);
+
   useEffect(() => {
     if (speed === 0 || !bundle || bundle.company.bankrupt) return;
     const ms = speed === 1 ? 1800 : speed === 2 ? 900 : 450;
@@ -163,6 +182,7 @@ export default function SupplyChainWarPage() {
         speed={speed}
         onSpeedChange={setSpeed}
         onStepDay={() => void stepDay()}
+        onStepWeek={() => void stepWeek()}
         onSelectRoute={() => {}}
         onSwitchSave={() => setShowSaveModal(true)}
         onResolveEvent={(eventId, optIdx) => {
